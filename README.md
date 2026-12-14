@@ -24,18 +24,23 @@ The current prototype uses a Tauri + React desktop shell with a Python-owned ML 
 it handles desktop plumbing, command/event forwarding, local media serving, path resolution, and process cancellation.
 Python owns projects, sessions, jobs, model registry state, installs, catalog sync, and separation providers.
 
-## Try it on Windows
+## Download the desktop preview
 
-**[Download Track Extract for Windows x64](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.1/TrackExtract-Windows-x64.zip)**
-· [Preview notes, checksums and FFmpeg source](https://github.com/AdamWentworth/TrackExtract/releases/tag/v0.1.0-preview.1)
+| Platform                          | Download                                                                                                                        | Getting started                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Windows x64                       | [Portable ZIP](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-Windows-x64.zip)   | Choose **Extract All**, then open **Track Extract.exe**. Requires WebView2.    |
+| macOS 15 or later, Apple Silicon  | [Disk image](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-macOS-arm64.dmg)     | Open the DMG and drag **Track Extract** into **Applications**.                 |
+| Linux x64, tested on Ubuntu 24.04 | [Debian package](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-Linux-amd64.deb) | In the download folder, run `sudo apt install ./TrackExtract-Linux-amd64.deb`. |
 
-1. Choose **Extract All** and open **Track Extract.exe** inside the extracted folder.
-2. Drop in a short music clip you have permission to use and choose **Quick Vocal Split**.
-3. Click **Run workflow**, then listen to the vocals and instrumental separately or export them for your DAW.
+Windows may show an unknown publisher warning. The Mac build has an ad-hoc signature and
+hasn't been notarized by Apple, so macOS may block first launch.
+[Preview notes, checksums and FFmpeg source](https://github.com/AdamWentworth/TrackExtract/releases/tag/v0.1.0-preview.2)
 
-The unsigned preview runs on the CPU and includes Python, the separation providers and FFmpeg (LGPL).
-Windows may show a publisher warning. The app uses Microsoft Edge WebView2. Connect to the internet
-for the first render so Demucs can download its model. Your audio stays on your computer.
+To try a split, drop in a short music clip you have permission to use. Choose **Quick Vocal Split**
+and click **Run workflow**. Listen to the vocals and instrumental separately or export them for your DAW.
+
+The CPU packages include Python, both separation providers and FFmpeg (LGPL). The first split
+downloads the Demucs model. Your audio stays on your computer.
 
 ## 🎬 Product Preview
 
@@ -56,7 +61,7 @@ for the first render so Demucs can download its model. Your audio stays on your 
 
 ## ✨ Current Status
 
-The Windows x64 preview is portable. Developers can also run the app from source.
+Desktop previews are available for Windows, macOS and Linux. Developers can also run the app from source.
 
 > [!NOTE]
 > Track Extract is a personal portfolio project and is not accepting external contributions.
@@ -79,7 +84,7 @@ Not included yet:
 - No DAW plugin.
 - No real-time separation.
 - No cloud processing, account system, payments, or subscription logic.
-- Packaged macOS, Linux and GPU builds are still on the roadmap.
+- GPU acceleration requires a separate development setup.
 
 ## 🧭 Architecture
 
@@ -220,7 +225,7 @@ Playwright browser smoke test. Production JavaScript and CSS gzip sizes are chec
 
 ## 🗺️ Roadmap
 
-1. Extend portable packaging to macOS and Linux.
+1. Add trusted publisher signatures on Windows and Apple notarization on macOS.
 2. Expand audio-separator catalog sync into curated installable workflows.
 3. Improve multi-step vocal cleanup execution.
 4. Add native ONNX Runtime only where it clearly improves packaging or acceleration.

@@ -85,13 +85,16 @@ python -m pip install uv==0.13.15 pip-audit==2.10.1
 python scripts/audit-python.py
 ```
 
-The security job resolves the development extra and the Windows CPU, CUDA 11.8
-and DirectML extras separately, including transitive dependencies. It checks
-the CPU graph against `engine/windows-cpu.lock`. Only the listed existing PyTorch
-advisories for the older CUDA and DirectML versions produce warnings. New
+The security job resolves the development extra, three platform-specific CPU
+runtimes, Windows CUDA 11.8 and DirectML separately, including transitive
+dependencies. It checks each CPU graph against its `engine/*-cpu.lock` file.
+Only the listed PyTorch advisories for the older CUDA and DirectML versions
+produce warnings. New
 findings, missing audit data and lock drift fail the job. Prefer CPU for now.
 
-Refresh the Windows release lock deliberately after changing provider versions.
+Refresh each release lock after changing provider versions. Use the corresponding
+platform from `scripts/audit-python.py`, with `--torch-backend cpu` on Linux and
+`MACOSX_DEPLOYMENT_TARGET=15.0` on macOS. For example, on Windows run
 
 ```powershell
 python -m uv pip compile engine/pyproject.toml --extra runtime-cpu --python-platform windows --python-version 3.12 --no-header --no-annotate --upgrade -o engine/windows-cpu.lock
@@ -107,7 +110,7 @@ npm ci
 python scripts/audit-python.py
 npm run package:windows
 Expand-Archive .artifacts/TrackExtract-Windows-x64.zip -DestinationPath .artifacts/preview
-python scripts/test-windows-package.py ".artifacts/preview/Track Extract"
+python scripts/test-desktop-package.py ".artifacts/preview/Track Extract"
 ```
 
 The build stages a fresh CPython 3.12.16 runtime, installs the locked CPU
@@ -123,6 +126,31 @@ download the default model into a temporary cache, run a two-second CPU split
 and verify both FLAC exports. Normal use caches models in the user's profile.
 Model weights and user projects are excluded from the ZIP. Publish the
 corresponding FFmpeg and LAME sources and build recipe alongside the binaries.
+
+## macOS and Linux packages
+
+Use the **Desktop packages** workflow to build on native runners. Each job
+checks the CPU lock, packages the release, then tests the installed or extracted
+files before uploading an artifact and its SHA-256 digest. The workflow does
+not publish a GitHub release.
+
+On an Apple Silicon Mac with macOS 15 or an Ubuntu 24.04 x64 build machine,
+install the dependencies listed in `.github/workflows/packages.yml` and run
+`bash scripts/package-unix.sh`. Use a disposable Linux runner because the
+test installs the generated Debian package with apt. The script builds FFmpeg
+and LAME from the checksum-verified source archive attached to Preview 1.
+
+The Mac build places the runtime in the app's Resources directory, applies an
+ad-hoc signature and verifies the app on a mounted, read-only DMG. The Debian
+build installs the runtime under `/usr/lib/Track Extract` and uses the desktop
+libraries declared by Tauri. Both builds include their own CPU Python environment
+and media tools. Keep the Python runtime version, site-packages path and lock
+targets aligned when updating Python.
+
+The package check runs the executable with `--check-runtime` to resolve its
+resources and start the engine without a window. The render test then invokes
+the packaged engine with temporary project and cache directories. The regular
+CI matrix tests source code separately.
 
 ## Project Output
 

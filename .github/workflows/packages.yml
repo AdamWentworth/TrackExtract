@@ -2,8 +2,6 @@ name: Desktop packages
 
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/desktop-packages]
 
 permissions:
   contents: read
@@ -30,8 +28,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version-file: .python-version
-      - uses: actions/cache/restore@v6
-        id: rust-cache
+      - uses: actions/cache@v6
         with:
           path: |
             target/release/deps
@@ -62,19 +59,11 @@ jobs:
       - name: Build and test the native package
         if: runner.os != 'Windows'
         run: bash scripts/package-unix.sh
-      - uses: actions/cache/save@v6
-        if: ${{ !cancelled() && steps.rust-cache.outputs.cache-hit != 'true' && hashFiles('target/release/deps/*.rlib') != '' }}
-        with:
-          path: |
-            target/release/deps
-            target/release/.fingerprint
-            target/release/build
-            ~/.cargo/registry
-          key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
           name: TrackExtract-${{ matrix.os }}
           path: .artifacts/TrackExtract-*
+          include-hidden-files: true
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
