@@ -57,8 +57,10 @@ def test_package(path: Path, work: Path, render: bool):
             stdout=subprocess.PIPE,
             encoding="utf-8",
             timeout=600,
-            check=True,
         )
+        if result.returncode:
+            print(result.stdout[-4000:], file=sys.stderr)
+            result.check_returncode()
         return result.stdout
 
     def command(name, **args):
@@ -67,8 +69,7 @@ def test_package(path: Path, work: Path, render: bool):
         return json.loads(output.splitlines()[-1])
 
     assert executable.is_file()
-    if not windows:
-        run(executable, "--check-runtime")
+    run(executable, "--check-runtime")
     run(
         python,
         "-I",
@@ -79,7 +80,12 @@ def test_package(path: Path, work: Path, render: bool):
     state = command("bootstrap_app")
     assert state["models"] and state["workflows"]
     clip = work / "Prélude test.wav"
-    run(media / f"ffmpeg{suffix}", "-v", "error", "-f", "lavfi", "-i", "sine=duration=2", "-ac", "2", clip)
+    ffmpeg = media / f"ffmpeg{suffix}"
+    run(ffmpeg, "-v", "error", "-f", "lavfi", "-i", "sine=duration=2", "-ac", "2", clip)
+    # Demucs decodes to interleaved, little-endian float samples before separation.
+    raw = work / "samples.f32"
+    run(ffmpeg, "-v", "error", "-i", clip, "-f", "f32le", raw)
+    assert raw.stat().st_size == 2 * 44100 * 2 * 4
     project = command("import_audio_files", paths=[str(clip)])
     assert project["originalFiles"][0]["sampleRate"] == 44100
     print("Both providers loaded. Registry bootstrap and audio import passed.", flush=True)

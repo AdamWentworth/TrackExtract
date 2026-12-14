@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04]
+        os: [macos-15, ubuntu-24.04, windows-2025-vs2026]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     env:
@@ -30,7 +30,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version-file: .python-version
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: rust-cache
         with:
           path: |
             target/release/deps
@@ -47,8 +48,29 @@ jobs:
         run: |
           npm ci
           python -m pip install uv==0.13.15 pip-audit==2.10.1
-      - name: Build, install and test the native package
+      - name: Audit the locked CPU runtime
+        run: python scripts/audit-python.py --cpu-only
+      - name: Build and test the Windows ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run package:windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          tar -xf .artifacts/TrackExtract-Windows-x64.zip -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/test-desktop-package.py "$env:RUNNER_TEMP/Track Extract" --render
+      - name: Build and test the native package
+        if: runner.os != 'Windows'
         run: bash scripts/package-unix.sh
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && steps.rust-cache.outputs.cache-hit != 'true' && hashFiles('target/release/deps/*.rlib') != '' }}
+        with:
+          path: |
+            target/release/deps
+            target/release/.fingerprint
+            target/release/build
+            ~/.cargo/registry
+          key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7
         with:
           name: TrackExtract-${{ matrix.os }}

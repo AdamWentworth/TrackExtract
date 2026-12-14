@@ -25,8 +25,8 @@ cd ffmpeg
   --extra-cflags="-I$work/lame/include" --extra-ldflags="-L$work/lame/lib" \
   --enable-protocol=file,pipe,fd --enable-indev=lavfi \
   --enable-filter=sine,anull,aformat,aresample,atrim,asetpts,volume,pan,amix \
-  --enable-muxer=wav,flac,mp3,ipod,aiff,f32le,s16le,null \
-  --enable-demuxer=wav,flac,mp3,mov,aiff,ogg,aac,asf,matroska,wavpack,f32le,s16le \
+  --enable-muxer=wav,flac,mp3,ipod,aiff,pcm_f32le,pcm_s16le,null \
+  --enable-demuxer=wav,flac,mp3,mov,aiff,ogg,aac,asf,matroska,wv,pcm_f32le,pcm_s16le \
   --enable-parser=aac,flac,mpegaudio,opus,vorbis \
   --enable-decoder='pcm_*,flac,mp3,mp3float,aac,alac,opus,vorbis,wmav1,wmav2,wavpack' \
   --enable-encoder=pcm_s16le,pcm_s16be,pcm_f32le,flac,libmp3lame,aac
