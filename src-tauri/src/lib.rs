@@ -58,15 +58,12 @@ struct PythonEngineBridge {
 
 impl PythonEngineBridge {
     fn new(app: &AppHandle) -> Result<Self, String> {
-        let (repo_root, python) = if cfg!(windows) && !tauri::is_dev() {
+        let (repo_root, python) = if !tauri::is_dev() {
             let root = app
                 .path()
                 .resource_dir()
                 .map_err(|error| error.to_string())?;
-            let python = root.join("runtime/python.exe");
-            if !python.is_file() || !root.join("ffmpeg/bin/ffprobe.exe").is_file() {
-                return Err("Extract the entire Track Extract ZIP before opening the app.".into());
-            }
+            let python = bundled_python(&root)?;
             (root, python)
         } else {
             let root = find_repo_root()?;
@@ -107,14 +104,21 @@ impl PythonEngineBridge {
         {
             use std::os::windows::process::CommandExt;
             process.creation_flags(0x08000000); // CREATE_NO_WINDOW
-            if !tauri::is_dev() {
-                let mut paths = vec![self.repo_root.join("ffmpeg/bin")];
-                paths.extend(env::split_paths(&env::var_os("PATH").unwrap_or_default()));
-                if let Ok(path) = env::join_paths(paths) {
-                    process.env("PATH", path);
-                }
-                process.args(["-I", "-B", "-X", "utf8"]);
+        }
+        if !tauri::is_dev() {
+            let mut paths = vec![self.repo_root.join("ffmpeg/bin")];
+            paths.extend(env::split_paths(&env::var_os("PATH").unwrap_or_default()));
+            if let Ok(path) = env::join_paths(paths) {
+                process.env("PATH", path);
             }
+            process.args(["-I", "-B", "-X", "utf8"]);
+            process.env("NUMBA_CACHE_DIR", self.app_data_dir.join("numba-cache"));
+            #[cfg(unix)]
+            process.env(
+                "SSL_CERT_FILE",
+                self.repo_root
+                    .join("runtime/lib/python3.12/site-packages/certifi/cacert.pem"),
+            );
         }
         process
             .arg("-m")
@@ -593,6 +597,28 @@ fn open_path(path: &PathBuf) -> Result<(), String> {
 
     command.spawn().map_err(|error| error.to_string())?;
     Ok(())
+}
+
+fn bundled_python(root: &Path) -> Result<PathBuf, String> {
+    let python = root.join(if cfg!(windows) {
+        "runtime/python.exe"
+    } else {
+        "runtime/bin/python3"
+    });
+    let media = root.join("ffmpeg/bin");
+    for file in [
+        &python,
+        &media.join(format!("ffmpeg{}", env::consts::EXE_SUFFIX)),
+        &media.join(format!("ffprobe{}", env::consts::EXE_SUFFIX)),
+    ] {
+        if !file.is_file() {
+            return Err(format!(
+                "The Track Extract package is missing {}",
+                file.display()
+            ));
+        }
+    }
+    Ok(python)
 }
 
 fn resolve_engine_python(repo_root: &Path) -> PathBuf {
@@ -1084,6 +1110,18 @@ fn hex_value(byte: u8) -> Option<u8> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-runtime")) {
+        let root =
+            tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default())
+                .expect("Could not resolve package resources");
+        let python = bundled_python(&root).expect("Incomplete desktop package");
+        let status = Command::new(python)
+            .args(["-I", "-B", "-m", "trackextract_engine", "--help"])
+            .status()
+            .expect("Could not launch the packaged engine");
+        std::process::exit(status.code().unwrap_or(1));
+    }
     tauri::Builder::default()
         .setup(|app| {
             let runtime = RuntimeState::new(app.handle())?;
@@ -1114,7 +1152,7 @@ pub fn run() {
             reveal_path,
             open_model_source
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
 

@@ -1,0 +1,58 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/desktop-packages]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - uses: actions/cache@v6
+        with:
+          path: |
+            target/release/deps
+            target/release/.fingerprint
+            target/release/build
+            ~/.cargo/registry
+          key: package-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Install Linux desktop libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libayatana-appindicator3-dev libdbus-1-dev librsvg2-dev libwebkit2gtk-4.1-dev libxdo-dev
+      - name: Install build tools
+        run: |
+          npm ci
+          python -m pip install uv==0.13.15 pip-audit==2.10.1
+      - name: Build, install and test the native package
+        run: bash scripts/package-unix.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TrackExtract-${{ matrix.os }}
+          path: .artifacts/TrackExtract-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

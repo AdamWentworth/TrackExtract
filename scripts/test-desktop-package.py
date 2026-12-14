@@ -1,24 +1,45 @@
-"""Exercise the extracted Windows engine without system Python, FFmpeg or a model cache."""
+"""Exercise a native package without a developer environment or an existing model cache."""
 
 import argparse
 import json
 import os
+import plistlib
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_package(app: Path, work: Path, render: bool):
-    python = app / "runtime/python.exe"
+def package_paths(path: Path):
+    if sys.platform == "darwin":
+        contents = path / "Contents"
+        info = plistlib.loads((contents / "Info.plist").read_bytes())
+        return contents / "MacOS" / info["CFBundleExecutable"], contents / "Resources"
+    if sys.platform == "linux":
+        return path / "usr/bin/trackextract", path / "usr/lib/Track Extract"
+    return path / "Track Extract.exe", path
+
+
+def test_package(path: Path, work: Path, render: bool):
+    executable, app = package_paths(path)
+    windows = sys.platform == "win32"
+    python = app / ("runtime/python.exe" if windows else "runtime/bin/python3")
     media = app / "ffmpeg/bin"
+    suffix = ".exe" if windows else ""
+    system = [str(Path(os.environ["SystemRoot"]) / "System32")] if windows else ["/usr/bin", "/bin"]
     environment = dict(
         os.environ,
-        PATH=os.pathsep.join([str(media), str(Path(os.environ["SystemRoot"]) / "System32")]),
+        PATH=os.pathsep.join([str(media), *system]),
         TORCH_HOME=str(work / "torch"),
         NUMBA_CACHE_DIR=str(work / "numba"),
     )
+    if not windows:
+        environment["SSL_CERT_FILE"] = str(app / "runtime/lib/python3.12/site-packages/certifi/cacert.pem")
+        environment["HOME"] = str(work)
+        environment.pop("LD_LIBRARY_PATH", None)
+        environment.pop("DYLD_LIBRARY_PATH", None)
     context = {
         "appDataDir": str(work / "data"),
         "projectRoot": str(work / "projects"),
@@ -45,7 +66,9 @@ def test_package(app: Path, work: Path, render: bool):
         output = run(python, "-I", "-B", "-X", "utf8", "-m", "trackextract_engine", name, payload=payload)
         return json.loads(output.splitlines()[-1])
 
-    assert (app / "Track Extract.exe").is_file()
+    assert executable.is_file()
+    if not windows:
+        run(executable, "--check-runtime")
     run(
         python,
         "-I",
@@ -56,7 +79,7 @@ def test_package(app: Path, work: Path, render: bool):
     state = command("bootstrap_app")
     assert state["models"] and state["workflows"]
     clip = work / "Prélude test.wav"
-    run(media / "ffmpeg.exe", "-v", "error", "-f", "lavfi", "-i", "sine=duration=2", "-ac", "2", clip)
+    run(media / f"ffmpeg{suffix}", "-v", "error", "-f", "lavfi", "-i", "sine=duration=2", "-ac", "2", clip)
     project = command("import_audio_files", paths=[str(clip)])
     assert project["originalFiles"][0]["sampleRate"] == 44100
     print("Both providers loaded. Registry bootstrap and audio import passed.", flush=True)
@@ -73,7 +96,7 @@ def test_package(app: Path, work: Path, render: bool):
         assert len(files) == 2
         for file in files:
             duration = run(
-                media / "ffprobe.exe", "-v", "error", "-show_entries", "format=duration", "-of", "json", file
+                media / f"ffprobe{suffix}", "-v", "error", "-show_entries", "format=duration", "-of", "json", file
             )
             assert abs(float(json.loads(duration)["format"]["duration"]) - 2) < 0.05
         print("CPU render and two FLAC exports passed.")
