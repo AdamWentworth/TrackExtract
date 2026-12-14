@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import bundledModels from "../resources/models.json";
 import bundledWorkflows from "../resources/workflows.json";
@@ -1281,7 +1280,7 @@ function App() {
 
     try {
       if (isTauriRuntime()) {
-        await openUrl(url);
+        await invoke("open_model_source", { url });
       } else {
         window.open(url, "_blank", "noopener,noreferrer");
       }

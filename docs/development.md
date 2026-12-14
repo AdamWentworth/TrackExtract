@@ -76,14 +76,53 @@ $env:TRACKEXTRACT_ENGINE_PYTHON = "$PWD\.venv-trackextract-engine\Scripts\python
 npm run tauri:dev
 ```
 
-## Packaging Status
+## Python dependency audits
 
-Track Extract currently uses the managed development Python environment rather
-than bundling Python and provider dependencies into the desktop installers.
-Tauri can produce Windows MSI and NSIS packages, but those packages are not yet
-self-contained end-user releases. Production packaging still needs an explicit
-strategy for the Python runtime, provider dependencies, model caches, and
-hardware-specific acceleration packages on each platform.
+Use a separate Python 3.12 virtual environment for audit and packaging tools.
+
+```powershell
+python -m pip install uv==0.13.15 pip-audit==2.10.1
+python scripts/audit-python.py
+```
+
+The security job resolves the development extra and the Windows CPU, CUDA 11.8
+and DirectML extras separately, including transitive dependencies. It checks
+the CPU graph against `engine/windows-cpu.lock`. Only the listed existing PyTorch
+advisories for the older CUDA and DirectML versions produce warnings. New
+findings, missing audit data and lock drift fail the job. Prefer CPU for now.
+
+Refresh the Windows release lock deliberately after changing provider versions.
+
+```powershell
+python -m uv pip compile engine/pyproject.toml --extra runtime-cpu --python-platform windows --python-version 3.12 --no-header --no-annotate --upgrade -o engine/windows-cpu.lock
+```
+
+## Windows x64 portable preview
+
+Build on Windows x64 with the development toolchains above, Visual Studio C++
+Build Tools (including the x64 CRT redistributables) and the audit tools.
+
+```powershell
+npm ci
+python scripts/audit-python.py
+npm run package:windows
+Expand-Archive .artifacts/TrackExtract-Windows-x64.zip -DestinationPath .artifacts/preview
+python scripts/test-windows-package.py ".artifacts/preview/Track Extract"
+```
+
+The build stages a fresh CPython 3.12.16 runtime, installs the locked CPU
+dependencies and the engine, verifies the FFmpeg archive checksum, and writes a
+ZIP and SHA-256 file under `.artifacts`. The Windows release executable expects
+`runtime` and `ffmpeg` next to it. Distribute the complete ZIP. A raw Tauri build
+or installer alone omits those directories. Development still uses the managed
+virtual environment. The preview uses the system WebView2 runtime.
+
+The smoke test checks provider imports, bootstrap and synthetic WAV import with
+system Python and FFmpeg off the child process search path. Add `--render` to
+download the default model into a temporary cache, run a two-second CPU split
+and verify both FLAC exports. Normal use caches models in the user's profile.
+Model weights and user projects are excluded from the ZIP. Publish the
+corresponding FFmpeg and LAME sources and build recipe alongside the binaries.
 
 ## Project Output
 

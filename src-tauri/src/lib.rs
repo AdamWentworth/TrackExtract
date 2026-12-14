@@ -58,14 +58,27 @@ struct PythonEngineBridge {
 
 impl PythonEngineBridge {
     fn new(app: &AppHandle) -> Result<Self, String> {
-        let repo_root = find_repo_root()?;
+        let (repo_root, python) = if cfg!(windows) && !tauri::is_dev() {
+            let root = app
+                .path()
+                .resource_dir()
+                .map_err(|error| error.to_string())?;
+            let python = root.join("runtime/python.exe");
+            if !python.is_file() || !root.join("ffmpeg/bin/ffprobe.exe").is_file() {
+                return Err("Extract the entire Track Extract ZIP before opening the app.".into());
+            }
+            (root, python)
+        } else {
+            let root = find_repo_root()?;
+            let python = resolve_engine_python(&root);
+            (root, python)
+        };
         let app_data_dir = app
             .path()
             .app_data_dir()
             .map_err(|error| error.to_string())?;
         migrate_legacy_app_data(&app_data_dir)?;
         let project_root = default_project_root()?;
-        let python = resolve_engine_python(&repo_root);
 
         Ok(Self {
             python,
@@ -90,6 +103,19 @@ impl PythonEngineBridge {
 
     fn command(&self, command: &str) -> Command {
         let mut process = Command::new(&self.python);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            process.creation_flags(0x08000000); // CREATE_NO_WINDOW
+            if !tauri::is_dev() {
+                let mut paths = vec![self.repo_root.join("ffmpeg/bin")];
+                paths.extend(env::split_paths(&env::var_os("PATH").unwrap_or_default()));
+                if let Ok(path) = env::join_paths(paths) {
+                    process.env("PATH", path);
+                }
+                process.args(["-I", "-B", "-X", "utf8"]);
+            }
+        }
         process
             .arg("-m")
             .arg("trackextract_engine")
@@ -520,6 +546,15 @@ fn stem_media_url(path: String, state: State<'_, Arc<RuntimeState>>) -> Result<S
         return Err("Requested media path is outside Track Extract project media".to_string());
     }
     Ok(state.media_server.url_for_path(&path))
+}
+
+#[tauri::command]
+fn open_model_source(url: String) -> Result<(), String> {
+    let url = tauri::Url::parse(&url).map_err(|error| error.to_string())?;
+    if url.scheme() != "https" || url.host_str().is_none() {
+        return Err("Model sources must use HTTPS".to_string());
+    }
+    open::that_detached(url.as_str()).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -1056,7 +1091,6 @@ pub fn run() {
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             bootstrap_app,
             import_audio_files,
@@ -1077,7 +1111,8 @@ pub fn run() {
             delete_project_stem,
             clear_project_source,
             stem_media_url,
-            reveal_path
+            reveal_path,
+            open_model_source
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -1115,6 +1150,18 @@ mod tests {
             Path::new("/tmp/Other Projects/Song/stems/Song.wav"),
             root
         ));
+    }
+
+    #[test]
+    fn model_sources_reject_local_files_and_non_https_urls() {
+        for url in [
+            "file:///tmp/test",
+            "javascript:alert(1)",
+            "http://example.com",
+            "C:\\file",
+        ] {
+            assert!(open_model_source(url.to_string()).is_err());
+        }
     }
 
     #[test]

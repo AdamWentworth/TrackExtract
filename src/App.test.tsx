@@ -24,10 +24,6 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(),
 }));
 
-vi.mock("@tauri-apps/plugin-opener", () => ({
-  openUrl: vi.fn(),
-}));
-
 const bootstrap = {
   projectRoot: "/tmp/TrackExtract Projects",
   appDataDir: "/tmp/TrackExtract",

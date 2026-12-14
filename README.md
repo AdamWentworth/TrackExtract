@@ -24,6 +24,19 @@ The current prototype uses a Tauri + React desktop shell with a Python-owned ML 
 it handles desktop plumbing, command/event forwarding, local media serving, path resolution, and process cancellation.
 Python owns projects, sessions, jobs, model registry state, installs, catalog sync, and separation providers.
 
+## Try it on Windows
+
+**[Download Track Extract for Windows x64](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.1/TrackExtract-Windows-x64.zip)**
+· [Preview notes, checksums and FFmpeg source](https://github.com/AdamWentworth/TrackExtract/releases/tag/v0.1.0-preview.1)
+
+1. Choose **Extract All** and open **Track Extract.exe** inside the extracted folder.
+2. Drop in a short music clip you have permission to use and choose **Quick Vocal Split**.
+3. Click **Run workflow**, then listen to the vocals and instrumental separately or export them for your DAW.
+
+The unsigned preview runs on the CPU and includes Python, the separation providers and FFmpeg (LGPL).
+Windows may show a publisher warning. The app uses Microsoft Edge WebView2. Connect to the internet
+for the first render so Demucs can download its model. Your audio stays on your computer.
+
 ## 🎬 Product Preview
 
 <p align="center">
@@ -43,7 +56,7 @@ Python owns projects, sessions, jobs, model registry state, installs, catalog sy
 
 ## ✨ Current Status
 
-Track Extract is usable as a development prototype, not a polished end-user release.
+The Windows x64 preview is portable. Developers can also run the app from source.
 
 > [!NOTE]
 > Track Extract is a personal portfolio project and is not accepting external contributions.
@@ -66,7 +79,7 @@ Not included yet:
 - No DAW plugin.
 - No real-time separation.
 - No cloud processing, account system, payments, or subscription logic.
-- No fully packaged Python runtime for non-developer installs yet.
+- Packaged macOS, Linux and GPU builds are still on the roadmap.
 
 ## 🧭 Architecture
 
@@ -89,7 +102,7 @@ The canonical engine source lives in `engine/src`, packaged as `trackextract_eng
 
 See [docs/architecture.md](docs/architecture.md) for command/event flow and backend boundaries.
 
-## 🚀 Quick Start
+## 🚀 Run from source
 
 Install JavaScript dependencies:
 
@@ -207,7 +220,7 @@ Playwright browser smoke test. Production JavaScript and CSS gzip sizes are chec
 
 ## 🗺️ Roadmap
 
-1. Package the Python engine cleanly for end users.
+1. Extend portable packaging to macOS and Linux.
 2. Expand audio-separator catalog sync into curated installable workflows.
 3. Improve multi-step vocal cleanup execution.
 4. Add native ONNX Runtime only where it clearly improves packaging or acceleration.

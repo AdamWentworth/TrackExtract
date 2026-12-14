@@ -13,6 +13,7 @@
     "dev": "vite",
     "dev:browser": "vite",
     "build": "tsc && vite build",
+    "package:windows": "npm run tauri -- build --no-bundle --ci && python scripts/package-windows.py",
     "format": "prettier --write . && npm run format:engine && npm run format:rust",
     "format:check": "prettier --check . && npm run format:engine:check && npm run format:rust:check",
     "format:engine": "node scripts/python-tools.mjs format",
@@ -49,7 +50,6 @@
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2",
-    "@tauri-apps/plugin-opener": "^2",
     "lucide-react": "^1.14.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

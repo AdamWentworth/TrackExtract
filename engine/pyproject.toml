@@ -27,16 +27,19 @@ classifiers = [
 test = ["pytest>=8", "pytest-cov>=6"]
 dev = ["pytest>=8", "pytest-cov>=6", "ruff>=0.8"]
 runtime-cpu = [
+  "librosa<1",  # audio-separator 0.44.1 imports audioread, dropped by librosa 1.
   "static-ffmpeg",
   "demucs==4.0.1",
   "audio-separator[cpu]==0.44.1",
 ]
 runtime-gpu = [
+  "librosa<1",
   "static-ffmpeg",
   "demucs==4.0.1",
   "audio-separator[gpu]==0.44.1",
 ]
 runtime-dml = [
+  "librosa<1",
   "static-ffmpeg",
   "demucs==4.0.1",
   "audio-separator[dml]==0.44.1",
