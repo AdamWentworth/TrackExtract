@@ -16,31 +16,8 @@
   <img src="https://img.shields.io/badge/Rust-Native%20Bridge-000000?logo=rust&amp;logoColor=white" alt="Rust native bridge" />
 </p>
 
-Track Extract wraps AI stem-separation models in a practical desktop workflow: import audio, choose a curated
-workflow, run an offline render, preview the generated stems, and export DAW-ready files with predictable names and
-folders.
-
-The current prototype uses a Tauri + React desktop shell with a Python-owned ML engine. Rust stays intentionally thin:
-it handles desktop plumbing, command/event forwarding, local media serving, path resolution, and process cancellation.
-Python owns projects, sessions, jobs, model registry state, installs, catalog sync, and separation providers.
-
-## Download the desktop preview
-
-| Platform                          | Download                                                                                                                        | Getting started                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Windows x64                       | [Portable ZIP](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-Windows-x64.zip)   | Choose **Extract All**, then open **Track Extract.exe**. Requires WebView2.    |
-| macOS 15 or later, Apple Silicon  | [Disk image](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-macOS-arm64.dmg)     | Open the DMG and drag **Track Extract** into **Applications**.                 |
-| Linux x64, tested on Ubuntu 24.04 | [Debian package](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-Linux-amd64.deb) | In the download folder, run `sudo apt install ./TrackExtract-Linux-amd64.deb`. |
-
-Windows may show an unknown publisher warning. The Mac build has an ad-hoc signature and
-hasn't been notarized by Apple, so macOS may block first launch.
-[Preview notes, checksums and FFmpeg source](https://github.com/AdamWentworth/TrackExtract/releases/tag/v0.1.0-preview.2)
-
-To try a split, drop in a short music clip you have permission to use. Choose **Quick Vocal Split**
-and click **Run workflow**. Listen to the vocals and instrumental separately or export them for your DAW.
-
-The CPU packages include Python, both separation providers and FFmpeg (LGPL). The first split
-downloads the Demucs model. Your audio stays on your computer.
+Split a song into vocals, drums, bass, and other instruments. Listen to each stem, then export the tracks
+you want for your DAW. Your audio stays on your computer.
 
 ## 🎬 Product Preview
 
@@ -52,21 +29,20 @@ downloads the Demucs model. Your audio stays on your computer.
 
 <p align="center">
   <em>From audio import to six previewable, mix-ready stems in one local desktop workflow.</em><br />
-  <a href="https://phlosion.com/?demo=trackextract#demos"><strong>Explore the interactive Track Extract showcase on Phlosion →</strong></a>
+  <a href="https://phlosion.com/?demo=trackextract#demos"><strong>Explore the interactive showcase on Phlosion →</strong></a>
+  <br />No installation required.
 </p>
 
 <p align="center">
   <img src="docs/assets/workflow.svg" alt="Track Extract producer workflow" />
 </p>
 
-## ✨ Current Status
-
-Desktop previews are available for Windows, macOS and Linux. Developers can also run the app from source.
+## ✨ Features and limitations
 
 > [!NOTE]
 > Track Extract is a personal portfolio project and is not accepting external contributions.
 
-What works today:
+### What works today
 
 - Desktop app shell with React, TypeScript, Tauri 2, and a thin Rust bridge.
 - Browser-based development view on the same local engine state as the desktop window.
@@ -79,7 +55,7 @@ What works today:
 - Stem preview and export flows through stable Tauri commands.
 - Multi-step workflow plumbing for curated vocal cleanup chains.
 
-Not included yet:
+### Current limitations
 
 - No DAW plugin.
 - No real-time separation.
@@ -92,7 +68,10 @@ Not included yet:
   <img src="docs/assets/architecture.svg" alt="Track Extract runtime architecture" />
 </p>
 
-The canonical engine source lives in `engine/src`, packaged as `trackextract_engine`. It exposes
+The React interface runs inside a Tauri desktop window. Rust forwards commands and events, serves local media,
+resolves paths, and handles cancellation. Python manages projects, sessions, jobs, models, and separation providers.
+
+The engine source lives in `engine/src`, packaged as `trackextract_engine`. It exposes
 `python -m trackextract_engine` for the Rust bridge and future CLI/service work.
 
 | Layer        | Role                                                                                  |
@@ -106,6 +85,27 @@ The canonical engine source lives in `engine/src`, packaged as `trackextract_eng
 | `docs/`      | Architecture, development, and model-registry notes.                                  |
 
 See [docs/architecture.md](docs/architecture.md) for command/event flow and backend boundaries.
+
+## 📦 Optional desktop downloads
+
+To try Track Extract with your own audio, choose a CPU preview below. Each package includes Python,
+both separation providers, and FFmpeg (LGPL). **Quick Vocal Split** downloads the Demucs model on first use.
+
+> [!IMPORTANT]
+> The Windows app is unsigned, so Windows may show an unknown publisher warning.
+> The Mac app is ad-hoc signed and hasn't been notarized by Apple, so macOS may block first launch.
+> You can [explore the showcase](https://phlosion.com/?demo=trackextract#demos) without installing anything.
+
+| Platform                          | Download                                                                                                                        | Getting started                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Windows x64                       | [Portable ZIP](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-Windows-x64.zip)   | Choose **Extract All**, then open **Track Extract.exe**. Requires WebView2.    |
+| macOS 15 or later, Apple Silicon  | [Disk image](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-macOS-arm64.dmg)     | Open the DMG and drag **Track Extract** into **Applications**.                 |
+| Linux x64, tested on Ubuntu 24.04 | [Debian package](https://github.com/AdamWentworth/TrackExtract/releases/download/v0.1.0-preview.2/TrackExtract-Linux-amd64.deb) | In the download folder, run `sudo apt install ./TrackExtract-Linux-amd64.deb`. |
+
+[Preview notes, checksums and FFmpeg source](https://github.com/AdamWentworth/TrackExtract/releases/tag/v0.1.0-preview.2)
+
+To try a split, drop in a short music clip you have permission to use. Choose **Quick Vocal Split**
+and click **Run workflow**. Listen to the vocals and instrumental separately or export them for your DAW.
 
 ## 🚀 Run from source
 
